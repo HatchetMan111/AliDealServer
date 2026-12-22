@@ -1,0 +1,32 @@
+[Unit]
+Description=AliDeals – Dealradar & Zoll-Optimierer
+Documentation=https://github.com/HatchetMan111/AliDealServer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=alideals
+Group=alideals
+WorkingDirectory=/opt/alideals/backend
+EnvironmentFile=/opt/alideals/.env.runtime
+ExecStart=/opt/alideals/.venv/bin/uvicorn alideals.main:create_app --factory --host 0.0.0.0 --port ${ALIDEALS_PORT} --proxy-headers --no-server-header
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+
+# Härtung für unprivilegierte Dienste
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/alideals
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "AliDeals – Produkt erfassen",
+  "version": "1.0.0",
+  "description": "Erfasst ein AliExpress-Produkt (Preis, Coins, Coupons, Lager) auf Klick und zeigt Landed Cost inkl. Zoll aus deiner AliDeals-Instanz.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "action": {
+    "default_title": "AliDeals – Produkt erfassen",
+    "default_popup": "popup.html"
+  }
+}
