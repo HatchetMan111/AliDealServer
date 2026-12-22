@@ -28,7 +28,7 @@
 set -Eeuo pipefail
 
 # ── Defaults / Metadaten ────────────────────────────────────────────────────
-INSTALLER_VERSION="1.0.0"
+INSTALLER_VERSION="1.0.1"
 APP_NAME="AliDeals"
 APP_SLUG="alideals"
 SERVICE_NAME="alideals"
@@ -819,7 +819,7 @@ systemctl restart "$SERVICE_NAME"
 echo ">>> Healthcheck im Container (Port ${PORT}) ..."
 PORT_OK=""
 for _ in $(seq 1 120); do
-  if curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:${PORT}/health"; then
+  if curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:${PORT}/health" 2>/dev/null; then
     PORT_OK=1
     break
   fi
@@ -975,9 +975,9 @@ print_summary() {
   echo "  Ohne offiziellen API-Zugang funktionieren Capture, Zollrechner, Watchlist und manuelle Daten – keine automatischen Suchen."
   echo ""
   echo -e "  ${CY}Nützliche Befehle (exakt kopierbar):${CL}"
-  echo "  Status:    ${ONE_LINER} --status"
-  echo "  Update:    ${ONE_LINER} --update"
-  echo "  Deinstall: ${ONE_LINER} --uninstall"
+  echo "  Status:    ${ONE_LINER} -- --status"
+  echo "  Update:    ${ONE_LINER} -- --update"
+  echo "  Deinstall: ${ONE_LINER} -- --uninstall"
   echo "  Logs:      pct exec ${CT_ID} -- journalctl -u ${SERVICE_NAME} -f"
 }
 
@@ -998,8 +998,8 @@ do_install() {
       if [[ -z "$CT_ID" ]]; then CT_ID="$existing"; fi
     else
       die "Container ${existing} mit Hostname '${CT_HOSTNAME}' existiert bereits.
-  Update:         ${ONE_LINER} --update
-  Neu aufsetzen:  ${ONE_LINER} --force"
+  Update:         ${ONE_LINER} -- --update
+  Neu aufsetzen:  ${ONE_LINER} -- --force"
     fi
   fi
 
@@ -1101,7 +1101,7 @@ do_uninstall() {
     local answer=""
     if ! read -r -t 60 -p "Wirklich löschen? (ja/NEIN): " answer; then
       die "Keine Bestätigung erhalten (nicht-interaktiv?) – nichts gelöscht.
-  Erzwingen: ${ONE_LINER} --uninstall --yes"
+  Erzwingen: ${ONE_LINER} -- --uninstall --yes"
     fi
     if [[ "${answer,,}" != "ja" && "${answer,,}" != "j" ]]; then
       info "Abgebrochen – nichts gelöscht."

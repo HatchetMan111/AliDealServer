@@ -39,7 +39,7 @@ bash -c "$(wget -qLO - https://raw.githubusercontent.com/HatchetMan111/AliDealSe
 
 Am Ende stehen **URL, Admin-Benutzername und Admin-Passwort** in der Summary. Beim Update bleibt das Admin-Passwort erhalten und wird erneut angezeigt.
 
-> Der Installer lädt den Quellcode aus `HatchetMan111/AliDealServer`. Existiert das Repo noch nicht, kann für Tests `SOURCE_TARBALL_URL=file:///pfad/zu/alideals.tar.gz` gesetzt werden.
+> Der Installer lädt den Quellcode aus `HatchetMan111/AliDealServer`. Für lokale Tests kann `SOURCE_TARBALL_URL=file:///pfad/zu/alideals.tar.gz` gesetzt werden.
 
 ---
 
@@ -204,17 +204,27 @@ Beim Update wird der Dienst gestoppt, Code ausgetauscht, die Venv-Abhängigkeite
 | Prüfung | Ergebnis |
 |---|---|
 | Backend `pytest` (Zoll-Engine, Optimierer, Scheduler/DST/Backoff, Capture/URL/Matching, API-Adapter mit Mock, Notify, Auth, API-Endpunkte) | **52 passed** |
-| Installer-Mock-Harness (`bash harness/run.sh`: Hilfe/Validierung, Install, Storage/Template/Arch, Idempotenz, `--force`, Update inkl. Port-/Passworterhalt, Status, Uninstall, DNS-Fallback, Fehlerfälle, Einzeiler-`--`-Parsing) | **104 passed** |
+| Installer-Mock-Harness (`bash harness/run.sh`: Hilfe/Validierung, Install, Storage/Template/Arch, Idempotenz, `--force`, Update inkl. Port-/Passworterhalt, Status, Uninstall, DNS-Fallback, Fehlerfälle, Einzeiler-`--`-Parsing, kopierbare Befehlsausgabe) | **107 passed** |
 | ShellCheck Installer + extrahierter In-Container-Script | sauber |
 | Frontend-Build (`npm run build`) | erfolgreich (dist unter `app/backend/alideals/static/`) |
-| Playwright-UI-Smoke (Login, Capture, Produktdetails, Alternativen, Warenkorb/Zoll-Optimierer, Cron-Job-Ausführung, Capture-Token, Mobile 320 px ohne horizontales Scrollen) | grün |
+| Playwright-UI-Smoke lokal (Login, Capture, Produktdetails, Alternativen, Warenkorb/Zoll-Optimierer, Cron-Job-Ausführung, Capture-Token, Mobile 320 px ohne horizontales Scrollen) | grün |
 | Erweiterungs-Extraktor gegen synthetische Produktseite (Titel, Preis, Coins, Coupon, EU-Lager, MwSt., Warnungen) | grün |
+
+### Live-Test auf Proxmox VE (22.12.2026)
+
+Auf dem Host `10.120.1.11` (Proxmox VE 9.1.1, x86_64) wurde AliDeals über exakt den Schnellstart-Einzeiler von `main` installiert (GitHub-Raw-URL HTTP 200). Referenz-CT: **201** (`alideals`, Debian 13, Python 3.13, 2 vCPU / 2048 MB RAM / 8 GB Disk, `local-lvm`), erreichbar unter `http://10.120.1.187:8796`.
+
+- **Installation:** Exit 0; Template-/Storage-Auswahl, `pct create`, In-Container-Setup, venv, systemd-Service, Healthchecks im CT und vom Host (HTTP 200) sowie Summary mit Zugangsdaten liefen durch.
+- **Web-UI live per Playwright:** Admin-Login, manuelle Produkterfassung, Produktdetail, Watchlist-Zielpreis, Alternativen-Suche über den lokalen Bestand, Warenkorb aus Produkt, zwei Positionen gleicher Warenart (5 € einmal statt doppelt), manuelle Position inkl. Bearbeitung, Cron-Job „Wartung“ mit Lauf-Historie `ok`, Capture-Token erzeugen/widerrufen, `extension.zip`-Download (HTTP 200, enthält `manifest.json`, `popup.html`, `popup.js`), Mobile 390 px ohne horizontales Scrollen, keine Konsole-/Page-Fehler.
+- **Capture-API live:** `POST /api/v1/capture` mit erzeugtem Token → HTTP 200 und korrekte Landed Cost; `/api/v1/capture/status` → HTTP 200; ungültiger Token → HTTP 401.
+- **Installer-Kommandos live:** `--status`, `--update` über die exakten README-Einzeiler; Update Exit 0, Admin-Passwort und alle Daten (Produkte, Watchlist, Warenkorb, Job-Historie, Capture-Token) blieben erhalten. Die kopierbaren Befehle in der Installer-Summary enthalten jetzt korrekt `-- --status` / `-- --update` / `-- --uninstall`.
+- **Reboot:** `pct reboot 201`; Container startet mit `onboot=1`, `alideals.service` ist `enabled` und `active`, `/api/health` liefert wieder HTTP 200, Daten unverändert.
+- Die Testdaten wurden anschließend aus der Live-Datenbank entfernt; der CT steht wieder im frischen Zustand mit den drei Standard-Jobs.
 
 **Nicht in diesem Lauf verifiziert** (ehrlich):
 
-- Echte Installation auf einem Proxmox-Host (der Mock-Harness simuliert Proxmox; das In-Container-Script wurde syntaktisch/statisch geprüft, nicht in einem echten Debian-CT ausgeführt).
-- Echter Call der AliExpress-API mit freigeschalteten Zugangsdaten (Adapter/Signatur nur mit Fixtures getestet; Feldnamen/Signaturmodus ggf. an den eigenen Vertrag anpassen).
-- Echtes Chrome mit entpackter Erweiterung gegen eine Live-AliExpress-Seite (DOM ändert sich regelmäßig; Vorschau ist editierbar).
+- Echter Call der AliExpress-API mit freigeschalteten Zugangsdaten (Adapter/Signatur nur mit Fixtures getestet; Feldnamen/Signaturmodus ggf. an den eigenen Vertrag anpassen). Auf dem Live-CT ist kein API-Key hinterlegt.
+- Echtes Chrome mit entpackter Erweiterung gegen eine Live-AliExpress-Seite (DOM ändert sich regelmäßig; die Vorschau ist editierbar). Erweiterung, Token-Status, Capture-Payload und `extension.zip` wurden geprüft.
 
 Lokal ausführen:
 
@@ -266,7 +276,7 @@ AliDeals-Proxmox/
     tests/         pytest-Suite (52 Tests)
   app/frontend/                    React 18 + Vite Quelle
   extension/                       Chrome-Erweiterung (MV3)
-  harness/run.sh                   Mock-Proxmox-Harness (104 Assertions)
+  harness/run.sh                   Mock-Proxmox-Harness (107 Assertions)
   README.md LICENSE VERSION pytest.ini
 ```
 
